@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MoviesTracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="brand">MoviesTracker</h1>
+    <input id="cari" type="search" placeholder="Cari di daftar saya…" aria-label="Cari di daftar saya">
+    <button id="btnTambah" class="btn primary" type="button">+ Tambah</button>
+  </header>
+
+  <main>
+    <div id="rows"></div>
+    <p id="kosong" class="kosong" hidden></p>
+  </main>
+
+  <footer class="foot">
+    <p>Data film dan series dari TMDB. Produk ini memakai TMDB API tetapi tidak didukung atau disertifikasi oleh TMDB.</p>
+  </footer>
+
+  <dialog id="dlgAdd">
+    <h3>Tambah judul</h3>
+    <label>Status awal
+      <select id="statusBaru">
+        <option value="watching">Sedang ditonton</option>
+        <option value="want">Ingin ditonton</option>
+        <option value="done">Selesai</option>
+      </select>
+    </label>
+    <label>Cari film atau series
+      <input id="qTmdb" type="search" placeholder="mis. Breaking Bad" autocomplete="off">
+    </label>
+    <div id="hasil" class="hasil"></div>
+    <div class="actions"><button type="button" class="btn" data-close>Tutup</button></div>
+  </dialog>
+
+  <dialog id="dlgEdit">
+    <form id="formEdit" novalidate></form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
