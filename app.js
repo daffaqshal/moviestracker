@@ -35,6 +35,7 @@
     toast.t = setTimeout(() => t.classList.remove('show'), 2200);
   };
   const initPos = (i) => (i.type === 'tv' ? { season: 1, episode: 1, minute: 0 } : { minute: 0 });
+  const typeLabel = (i) => (i.type === 'tv' ? 'Series' : 'Film');
 
   // ---------- progres ----------
   function epsOf(i, season) {
@@ -56,17 +57,65 @@
     return 'S' + i.pos.season + ' E' + i.pos.episode + (i.pos.minute ? ' · menit ' + i.pos.minute : '');
   }
 
+  // ---------- komponen form ----------
+  function segmented(value) {
+    let cur = value;
+    const btns = Object.entries(STATUS).map(([v, l]) => {
+      const b = el('button', {
+        type: 'button', class: 'seg-btn' + (v === cur ? ' on' : ''), 'aria-pressed': String(v === cur),
+        onclick: () => {
+          cur = v;
+          btns.forEach((x) => {
+            const on = x.dataset.v === cur;
+            x.classList.toggle('on', on);
+            x.setAttribute('aria-pressed', String(on));
+          });
+        },
+      }, l);
+      b.dataset.v = v;
+      return b;
+    });
+    return { el: el('div', { class: 'seg', role: 'group' }, btns), get: () => cur };
+  }
+
+  function stepper(label, input, { hint = '', chips = [] } = {}) {
+    const hintEl = el('em', {}, hint);
+    const bump = (d) => {
+      const lo = input.min !== '' ? Number(input.min) : 0;
+      const hi = input.max !== '' ? Number(input.max) : Infinity;
+      let v = parseInt(input.value, 10);
+      if (!Number.isFinite(v)) v = lo;
+      input.value = Math.min(hi, Math.max(lo, v + d));
+      input.dispatchEvent(new Event('input'));
+    };
+    const wrap = el('div', { class: 'field' },
+      el('span', { class: 'flabel' }, label, hintEl),
+      el('div', { class: 'stepper' },
+        el('button', { type: 'button', class: 'sbtn', 'aria-label': 'Kurangi ' + label, onclick: () => bump(-1) }, '−'),
+        input,
+        el('button', { type: 'button', class: 'sbtn', 'aria-label': 'Tambah ' + label, onclick: () => bump(1) }, '+')),
+      chips.length ? el('div', { class: 'chips' },
+        chips.map((d) => el('button', { type: 'button', class: 'chip', onclick: () => bump(d) }, (d > 0 ? '+' : '−') + Math.abs(d)))) : null);
+    wrap.hintEl = hintEl;
+    return wrap;
+  }
+
   // ---------- tampilan daftar ----------
   function card(i) {
     const open = () => openEdit(i.key);
+    const poster = i.poster
+      ? el('img', { src: IMG + i.poster, alt: i.title, loading: 'lazy' })
+      : el('div', { class: 'noposter' }, el('span', { class: 'initial' }, i.title.charAt(0).toUpperCase()), el('span', {}, i.title));
     return el('article', { class: 'card', tabindex: '0', onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(); } },
-      i.poster ? el('img', { src: IMG + i.poster, alt: i.title, loading: 'lazy' }) : el('div', { class: 'noposter' }, i.title),
+      el('div', { class: 'thumb' },
+        poster,
+        el('span', { class: 'badge' }, typeLabel(i)),
+        i.status === 'watching' ? el('div', { class: 'bar overlay' }, el('i', { style: 'width:' + Math.round(progress(i) * 100) + '%' })) : null),
       el('div', { class: 'info' },
         el('strong', {}, i.title),
-        el('span', { class: 'meta' }, [i.type === 'tv' ? 'Series' : 'Film', i.year].filter(Boolean).join(' · ')),
+        i.year ? el('span', { class: 'meta' }, i.year) : null,
         i.status !== 'want' ? el('span', { class: 'pos' }, posText(i)) : null,
-        i.status === 'watching' ? el('div', { class: 'bar' }, el('i', { style: 'width:' + Math.round(progress(i) * 100) + '%' })) : null,
-        i.status === 'watching' ? el('button', { class: 'btn primary sm', type: 'button' }, 'Lanjut') : null));
+        i.status === 'watching' ? el('button', { class: 'btn primary sm', type: 'button' }, '▶ Lanjut') : null));
   }
 
   function hero(i) {
@@ -77,12 +126,23 @@
       el('div', { class: 'hero-body' },
         el('span', { class: 'eyebrow' }, 'Lanjutkan tontonanmu'),
         el('h2', {}, i.title),
-        el('p', { class: 'meta' }, [i.type === 'tv' ? 'Series' : 'Film', i.year].filter(Boolean).join(' · ')),
+        el('p', { class: 'meta' }, [typeLabel(i), i.year].filter(Boolean).join(' · ')),
         el('p', { class: 'hero-pos' }, posText(i)),
         el('div', { class: 'bar big' }, el('i', { style: 'width:' + Math.round(progress(i) * 100) + '%' })),
         el('div', { class: 'hero-actions' },
           el('button', { class: 'btn primary lg', type: 'button', onclick: open }, '▶  Lanjut'))),
       big ? el('img', { class: 'hero-poster', src: big, alt: i.title }) : null);
+  }
+
+  function row(label, g) {
+    const track = el('div', { class: 'track' }, g.map(card));
+    const go = (d) => track.scrollBy({ left: d * track.clientWidth * 0.8, behavior: 'smooth' });
+    return el('section', { class: 'row' },
+      el('h2', {}, label, el('span', { class: 'count' }, String(g.length))),
+      el('div', { class: 'track-wrap' },
+        el('button', { type: 'button', class: 'arrow left', 'aria-label': 'Geser kiri', onclick: () => go(-1) }, '‹'),
+        track,
+        el('button', { type: 'button', class: 'arrow right', 'aria-label': 'Geser kanan', onclick: () => go(1) }, '›')));
   }
 
   function render() {
@@ -98,9 +158,7 @@
       const g = list.filter((i) => i.status === st).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
       if (!g.length) continue;
       any = true;
-      root.append(el('section', { class: 'row' },
-        el('h2', {}, label, el('span', { class: 'count' }, String(g.length))),
-        el('div', { class: 'track' }, g.map(card))));
+      root.append(row(label, g));
     }
     const k = $('#kosong');
     k.hidden = any;
@@ -115,32 +173,46 @@
     const f = $('#formEdit');
     f.replaceChildren();
 
-    const status = el('select', { name: 'status' },
-      Object.entries(STATUS).map(([v, l]) => el('option', { value: v, selected: i.status === v }, l)));
+    const seg = segmented(i.status);
     const pos = i.pos || initPos(i);
     let fields;
     let readPos;
 
     if (i.type === 'movie') {
-      const minute = el('input', { type: 'number', min: '0', max: i.runtime || false, value: pos.minute });
-      fields = el('label', {}, 'Menit terakhir' + (i.runtime ? ' (dari ' + i.runtime + ')' : ''), minute);
+      const minute = el('input', { type: 'number', min: '0', max: i.runtime || false, value: pos.minute, inputmode: 'numeric' });
+      const parts = [stepper('Menit terakhir', minute, { hint: i.runtime ? 'dari ' + i.runtime + ' menit' : '', chips: [-10, 10, 30] })];
+      if (i.runtime) {
+        const range = el('input', { type: 'range', class: 'range', min: '0', max: String(i.runtime), value: String(pos.minute), 'aria-label': 'Geser menit' });
+        range.addEventListener('input', () => { minute.value = range.value; });
+        minute.addEventListener('input', () => { range.value = minute.value; });
+        parts.push(range);
+      }
+      fields = el('div', {}, parts);
       readPos = () => ({ minute: clamp(parseInt(minute.value, 10), 0, i.runtime) });
     } else {
       const maxSeason = (i.seasons || []).length;
-      const season = el('input', { type: 'number', min: '1', max: maxSeason || false, value: pos.season });
-      const episode = el('input', { type: 'number', min: '1', value: pos.episode });
-      const minute = el('input', { type: 'number', min: '0', value: pos.minute || 0 });
+      const season = el('input', { type: 'number', min: '1', max: maxSeason || false, value: pos.season, inputmode: 'numeric' });
+      const episode = el('input', { type: 'number', min: '1', value: pos.episode, inputmode: 'numeric' });
+      const minute = el('input', { type: 'number', min: '0', value: pos.minute || 0, inputmode: 'numeric' });
+      const sSeason = stepper('Season', season, { hint: maxSeason ? 'dari ' + maxSeason : '' });
+      const sEpisode = stepper('Episode', episode);
       const syncMax = () => {
         const s = clamp(parseInt(season.value, 10), 1, maxSeason);
         const m = epsOf(i, s);
-        if (m) episode.setAttribute('max', m); else episode.removeAttribute('max');
+        if (m) {
+          episode.setAttribute('max', m);
+          sEpisode.hintEl.textContent = 'dari ' + m;
+          if (parseInt(episode.value, 10) > m) episode.value = m;
+        } else {
+          episode.removeAttribute('max');
+          sEpisode.hintEl.textContent = '';
+        }
       };
       season.addEventListener('input', syncMax);
       syncMax();
-      fields = el('div', { class: 'grid' },
-        el('label', {}, 'Season', season),
-        el('label', {}, 'Episode', episode),
-        el('label', {}, 'Menit', minute));
+      fields = el('div', {},
+        el('div', { class: 'grid2' }, sSeason, sEpisode),
+        stepper('Menit', minute, { chips: [-10, 10, 30] }));
       readPos = () => {
         const s = clamp(parseInt(season.value, 10), 1, maxSeason);
         return {
@@ -163,9 +235,10 @@
     };
 
     f.append(
-      el('h3', {}, i.title),
-      el('span', { class: 'meta' }, [i.type === 'tv' ? 'Series' : 'Film', i.year].filter(Boolean).join(' · ')),
-      el('label', {}, 'Status', status),
+      el('div', { class: 'edit-head' },
+        i.poster ? el('img', { src: IMG + i.poster, alt: '' }) : el('div', { class: 'thumb-ph' }, i.title.charAt(0).toUpperCase()),
+        el('div', {}, el('h3', {}, i.title), el('span', { class: 'meta' }, [typeLabel(i), i.year].filter(Boolean).join(' · ')))),
+      el('div', { class: 'field' }, el('span', { class: 'flabel' }, 'Status'), seg.el),
       fields,
       el('div', { class: 'actions' },
         el('button', { type: 'button', class: 'btn danger spacer', onclick: () => {
@@ -173,10 +246,10 @@
           items = items.filter((x) => x.key !== i.key);
           save(); render(); dlg.close();
         } }, 'Hapus'),
-        el('button', { type: 'button', class: 'btn', onclick: () => apply('done') }, 'Tandai selesai'),
         el('button', { type: 'button', class: 'btn', onclick: () => dlg.close() }, 'Batal'),
+        el('button', { type: 'button', class: 'btn', onclick: () => apply('done') }, 'Tandai selesai'),
         el('button', { type: 'submit', class: 'btn primary' }, 'Simpan')));
-    f.onsubmit = (e) => { e.preventDefault(); apply(status.value); };
+    f.onsubmit = (e) => { e.preventDefault(); apply(seg.get()); };
     dlg.showModal();
   }
 
@@ -188,24 +261,31 @@
     return d;
   }
 
+  const segBaru = segmented('watching');
+  $('#segBaru').append(segBaru.el);
+
   let searchId = 0;
   async function cariTmdb() {
     const q = $('#qTmdb').value.trim();
     const box = $('#hasil');
     const my = ++searchId;
     box.replaceChildren();
-    if (q.length < 2) return;
+    if (q.length < 2) { box.append(el('p', { class: 'hint' }, 'Ketik minimal 2 huruf untuk mencari.')); return; }
     box.append(el('p', { class: 'hint' }, 'Mencari…'));
     try {
       const d = await api({ action: 'search', q });
       if (my !== searchId) return;
       box.replaceChildren();
-      if (!d.results.length) { box.append(el('p', { class: 'hint' }, 'Tidak ditemukan.')); return; }
-      d.results.forEach((r) => box.append(
-        el('button', { type: 'button', class: 'hasil-item', onclick: () => tambah(r) },
-          r.poster ? el('img', { src: IMG + r.poster, alt: '' }) : el('span', { class: 'thumb' }),
-          el('div', {}, el('strong', {}, r.title),
-            el('span', { class: 'meta' }, [r.type === 'tv' ? 'Series' : 'Film', r.year].filter(Boolean).join(' · '))))));
+      if (!d.results.length) { box.append(el('p', { class: 'hint' }, 'Tidak ditemukan. Coba kata kunci lain.')); return; }
+      d.results.forEach((r) => {
+        const exists = items.some((x) => x.key === r.type + ':' + r.id);
+        box.append(el('button', { type: 'button', class: 'hasil-item', onclick: () => tambah(r) },
+          r.poster ? el('img', { src: IMG + r.poster, alt: '' }) : el('span', { class: 'thumb-ph' }, r.title.charAt(0).toUpperCase()),
+          el('div', { class: 'hasil-teks' },
+            el('strong', {}, r.title),
+            el('span', { class: 'meta' }, [typeLabel(r), r.year].filter(Boolean).join(' · '))),
+          el('span', { class: 'hasil-aksi' }, exists ? 'Sudah ada' : '+ Tambah')));
+      });
     } catch (e) {
       if (my !== searchId) return;
       box.replaceChildren(el('p', { class: 'hint err' }, e.message));
@@ -219,7 +299,7 @@
     toast('Menambahkan…');
     try {
       const d = await api({ action: 'detail', type: r.type, id: r.id });
-      const status = $('#statusBaru').value;
+      const status = segBaru.get();
       const item = {
         key, type: r.type, tmdbId: r.id, title: r.title, year: r.year, poster: r.poster,
         status, runtime: d.runtime || null, seasons: d.seasons || [], updatedAt: Date.now(),
@@ -238,7 +318,8 @@
   $('#cari').addEventListener('input', render);
   $('#btnTambah').addEventListener('click', () => {
     $('#qTmdb').value = '';
-    $('#hasil').replaceChildren();
+    searchId++;
+    $('#hasil').replaceChildren(el('p', { class: 'hint' }, 'Ketik minimal 2 huruf untuk mencari.'));
     $('#dlgAdd').showModal();
     $('#qTmdb').focus();
   });
