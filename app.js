@@ -69,9 +69,27 @@
         i.status === 'watching' ? el('button', { class: 'btn primary sm', type: 'button' }, 'Lanjut') : null));
   }
 
+  function hero(i) {
+    const open = () => openEdit(i.key);
+    const big = i.poster ? 'https://image.tmdb.org/t/p/w500' + i.poster : null;
+    return el('section', { class: 'hero' },
+      big ? el('div', { class: 'hero-bg', style: "background-image:url('" + big + "')" }) : null,
+      el('div', { class: 'hero-body' },
+        el('span', { class: 'eyebrow' }, 'Lanjutkan tontonanmu'),
+        el('h2', {}, i.title),
+        el('p', { class: 'meta' }, [i.type === 'tv' ? 'Series' : 'Film', i.year].filter(Boolean).join(' · ')),
+        el('p', { class: 'hero-pos' }, posText(i)),
+        el('div', { class: 'bar big' }, el('i', { style: 'width:' + Math.round(progress(i) * 100) + '%' })),
+        el('div', { class: 'hero-actions' },
+          el('button', { class: 'btn primary lg', type: 'button', onclick: open }, '▶  Lanjut'))),
+      big ? el('img', { class: 'hero-poster', src: big, alt: i.title }) : null);
+  }
+
   function render() {
     const q = $('#cari').value.trim().toLowerCase();
     const list = items.filter((i) => !q || i.title.toLowerCase().includes(q));
+    const top = q ? null : items.filter((i) => i.status === 'watching').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    $('#hero').replaceChildren(...(top ? [hero(top)] : []));
     const root = $('#rows');
     root.replaceChildren();
     const groups = [['watching', 'Lanjut nonton'], ['want', 'Ingin ditonton'], ['done', 'Sudah ditonton']];

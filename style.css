@@ -25,7 +25,20 @@ label input, label select { display: block; width: 100%; margin-top: 4px; color:
 .btn.sm { padding: 5px 12px; font-size: .8rem; margin-top: 6px; }
 .btn.danger { color: var(--muted); }
 
-main { padding: 12px 0 40px; min-height: 60vh; }
+main { padding: 0 0 40px; min-height: 60vh; }
+
+.hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 340px; margin: 0 4vw; padding: 36px 40px; border-radius: 16px; overflow: hidden; background: var(--panel); isolation: isolate; }
+.hero-bg { position: absolute; inset: -30px; z-index: -2; background-size: cover; background-position: center; filter: blur(28px) brightness(.4); }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8,9,10,.92) 0%, rgba(8,9,10,.55) 60%, rgba(8,9,10,.25) 100%); }
+.hero-body { max-width: 520px; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { color: var(--muted); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+.hero h2 { margin: 2px 0 0; font-size: clamp(1.6rem, 4vw, 2.6rem); line-height: 1.1; }
+.hero-pos { margin: 10px 0 0; font-size: 1.15rem; font-weight: 600; }
+.bar.big { height: 6px; margin-top: 8px; max-width: 360px; }
+.hero-actions { margin-top: 16px; }
+.btn.lg { padding: 12px 28px; font-size: 1.05rem; }
+.hero-poster { height: 270px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.7); flex: none; }
+.row:first-child { margin-top: 28px; }
 .row { margin: 22px 0 10px; }
 .row h2 { margin: 0 4vw 10px; font-size: 1.1rem; }
 .count { margin-left: 8px; color: var(--muted); font-weight: 400; font-size: .85rem; }
@@ -66,5 +79,11 @@ dialog h3 { margin: 0 0 4px; }
 
 @media (max-width: 560px) {
   .brand { font-size: 1rem; }
+  .top { gap: 8px; }
+  .top input { width: 100%; min-width: 0; flex: 1; }
+  .brand { margin-right: 0; }
+  .btn { white-space: nowrap; }
   .card { flex-basis: 130px; }
+  .hero { flex-direction: column-reverse; align-items: flex-start; padding: 22px 20px; min-height: 0; gap: 16px; }
+  .hero-poster { height: 190px; }
 }
